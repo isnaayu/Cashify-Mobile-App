@@ -1,24 +1,48 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import { Stack, router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { useAuth, AuthProvider } from '@/context/AuthContext';
+import { Provider } from 'react-redux'; 
+import { store } from '@/store/store'; 
+import { WalletProvider } from '@/context/WalletContext';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
+function RootContent() {
+  const { isAuthenticated, loading } = useAuth();
+  const [mounted, setMounted] = useState(false);
 
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (mounted && !loading && !isAuthenticated) {
+      router.replace('/login');
+    }
+  }, [mounted, loading, isAuthenticated]);
+
+  if (loading || !mounted) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+
+  return <Stack screenOptions={{ headerShown: false }} />;
+}
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
-
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <Provider store={store}>
+      <AuthProvider> 
+        <WalletProvider> 
+          {/* <Stack screenOptions={{ headerShown: false }} />  */}
+          <RootContent />
+        </WalletProvider>
+      </AuthProvider>
+    </Provider>
+    // <AuthProvider>
+    //   <RootContent />
+    // </AuthProvider>
   );
 }
